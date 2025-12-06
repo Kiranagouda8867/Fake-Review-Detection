@@ -1,63 +1,81 @@
-/**
- * Function to analyze reviews from a given product URL.
- * It sends the URL to the backend for review scraping and classification,
- * then displays the results on the webpage.
- */
 function analyzeReviews() {
-    const url = document.getElementById("url").value; // Get the entered product URL
-    const resultDiv = document.getElementById("result"); // Result display area
-    const loadingDiv = document.getElementById("loading"); // Loading indicator
+    const url = document.getElementById("url").value;
+    const resultDiv = document.getElementById("result");
+    const loadingDiv = document.getElementById("loading");
 
-    // Validate if the user entered a URL
     if (!url) {
         resultDiv.innerHTML = "<p style='color: red;'>⚠ Please enter a valid product URL.</p>";
         return;
     }
 
-    resultDiv.innerHTML = ""; // Clear previous results
-    loadingDiv.style.display = "block"; // Show loading animation
+    resultDiv.innerHTML = "";
+    loadingDiv.style.display = "block";
 
-    // Send the request to the backend API for review analysis
-    // fetch("/analyze", {
-    //     method: "POST",
-    //     headers: { "Content-Type": "application/json" },
-    //     body: JSON.stringify({ url: url })
-    // })
-    fetch("https://fake-review-detection-l3t8.onrender.com/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url })
-    })
-    .then(response => response.json()) // Convert the response to JSON
+  fetch("http://10.148.23.82:5000/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url: url })
+})
+
+    .then(response => response.json())
     .then(data => {
-        loadingDiv.style.display = "none"; // Hide loading animation
-        
-        // Handle errors from the backend
+        loadingDiv.style.display = "none";
+
         if (data.error) {
             resultDiv.innerHTML = `<p style='color: red;'>⚠ ${data.error}</p>`;
         } else {
-            let html = "<h2>Results</h2><div class='review-container'>";
+            let html = "<h2>Analysis Results</h2>";
             
-            // Loop through the received reviews and generate HTML content
-            data.forEach(review => {
-                const predictionClass = review.Prediction === "Real (Original)" ? "real" : "fake";
+            // Product Summary Section
+            if (data.summary) {
+                html += `
+                    <div class="summary-section">
+                        <h3>📊 Product Summary</h3>
+                        <div class="summary-container">
+                            <div class="pros-section">
+                                <h4>✅ Pros</h4>
+                                <ul>
+                                    ${data.summary.pros.map(pro => `<li>${pro}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div class="cons-section">
+                                <h4>❌ Cons</h4>
+                                <ul>
+                                    ${data.summary.cons.map(con => `<li>${con}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="recommendation-section">
+                            <h4>🛒 Purchase Recommendation</h4>
+                            <p>${data.summary.recommendation}</p>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Reviews Section
+            html += "<h3>📝 Individual Reviews</h3><div class='review-container'>";
+
+            data.reviews.forEach(review => {
+                const predictionClass = review.Prediction === "Real (Original)" ? "review-prediction real" : "review-prediction fake";
+
                 html += `
                     <div class="review-card">
-                        <p class="review-text"><strong>Review:</strong> ${review.Review}</p>
-                        <p class="review-rating"><strong>Rating:</strong> ⭐ ${review.Rating}</p>
-                        <p class="review-prediction ${predictionClass}">
+                        <p><strong>Review:</strong> ${review.Review}</p>
+                        <p><strong>Rating:</strong> ⭐ ${review.Rating}</p>
+                        <p class="${predictionClass}">
                             <strong>Prediction:</strong> ${review.Prediction}
                         </p>
                     </div>
                 `;
             });
-            
+
             html += "</div>";
-            resultDiv.innerHTML = html; // Display the reviews and predictions
+            resultDiv.innerHTML = html;
         }
     })
     .catch(error => {
-        loadingDiv.style.display = "none"; // Hide loading animation on error
+        loadingDiv.style.display = "none";
         resultDiv.innerHTML = "<p style='color: red;'>⚠ Error processing request.</p>";
     });
 }
